@@ -135,6 +135,7 @@ async function runtimeFile(request, pathname) {
   out.set("content-type",out.get("content-type")||"application/octet-stream");
   out.set("accept-ranges",out.get("accept-ranges")||"bytes");
   out.set("cache-control","public, max-age=3600");
+  out.set("x-wasmdroid","1");
   return new Response(request.method==="HEAD"?null:upstream.body,{status:upstream.status,headers:withIsolation(out)});
 }
 
@@ -150,8 +151,10 @@ export default {
       return new Response(method==="HEAD"?null:upstream.body,{status:upstream.status,headers:withIsolation(h)});
     }
     if(path==="/session"&&method==="POST"){
+      let token="";try{token=(await request.json())?.token||"";}catch{}
+      if(token!=="XXXX.DUMMY.TOKEN.XXXX")return Response.json({ok:false},{status:403,headers:withIsolation({"cache-control":"no-store","x-wasmdroid":"1"})});
       const cookie="wd=local; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict";
-      return Response.json({ok:true},{headers:withIsolation({"cache-control":"no-store","set-cookie":cookie})});
+      return Response.json({ok:true},{headers:withIsolation({"cache-control":"no-store","set-cookie":cookie,"x-wasmdroid":"1"})});
     }
     if(path==="/wisp/")return new Response("DroidX is running in offline mode; in-phone internet is not enabled yet.\n",{status:503,headers:withIsolation({"content-type":"text/plain; charset=utf-8","cache-control":"no-store"})});
     if(FILES.has(path)&&(method==="GET"||method==="HEAD"))return runtimeFile(request,path);
