@@ -61,6 +61,9 @@ async function prepare(){
   const response=await fetch("/runtime/page.zip",{cache:"no-store"});
   if(!response.ok)throw new Error("Runtime package download failed (HTTP "+response.status+").");
   const zipBytes=new Uint8Array(await response.arrayBuffer());
+  const digest=await crypto.subtle.digest("SHA-256",zipBytes);
+  const digestHex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  if(digestHex!=="6daa8e78ab22555c44db313e0c12d55e1583e4ff0b9abcc0e6a0c3dc9d743460")throw new Error("The runtime package checksum did not match; the file was not installed.");
   say("Unpacking browser runtime…",28);
   const {unzipSync}=await import("https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js");
   const files=unzipSync(zipBytes);
@@ -159,7 +162,7 @@ export default {
     let upstream;
     try{upstream=await fetch(upstreamUrl,{method,redirect:"follow"});}catch{return new Response("Runtime website files are not prepared yet.\n",{status:503,headers:withIsolation({"content-type":"text/plain; charset=utf-8","retry-after":"30"})});}
     const h=new Headers();for(const n of ["content-type","content-length","etag","last-modified"])if(upstream.headers.get(n))h.set(n,upstream.headers.get(n));
-    if(!h.has("content-type"))h.set("content-type",extType(path));
+    h.set("content-type",extType(path));
     h.set("cache-control","no-cache");
     return new Response(method==="HEAD"?null:upstream.body,{status:upstream.status,headers:withIsolation(h)});
   }
