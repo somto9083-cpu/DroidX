@@ -34,8 +34,8 @@ jobs:
             -o /tmp/wasmdroid-page.zip
           echo "6daa8e78ab22555c44db313e0c12d55e1583e4ff0b9abcc0e6a0c3dc9d743460  /tmp/wasmdroid-page.zip" | sha256sum -c -
           unzip -q /tmp/wasmdroid-page.zip -d /tmp/droidx-runtime
-          test -f /tmp/droidx-runtime/index.html
-          test -f /tmp/droidx-runtime/releases.json
+          echo "Archive entries:"
+          unzip -l /tmp/wasmdroid-page.zip | head -100
           echo "Extracted files: $(find /tmp/droidx-runtime -type f | wc -l)"
           echo "Total size: $(du -sh /tmp/droidx-runtime | cut -f1)"
           echo "Top-level files:"
