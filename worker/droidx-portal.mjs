@@ -75,7 +75,7 @@ async function prepare(){
     let data=files[name];
     if(/\.(js|mjs)$/.test(name)){
       let source=new TextDecoder().decode(data);
-      source=source.replaceAll("ws://127.0.0.1:8497/wisp/","wss://"+location.host+"/wisp/");
+      source=source.split("ws://127.0.0.1:8497/wisp/").join("wss://"+location.host+"/wisp/");
       data=new TextEncoder().encode(source);
     }
     if(name.endsWith(".html")){
@@ -88,7 +88,7 @@ async function prepare(){
     done++;if(done%10===0||done===names.length)say("Preparing runtime files… "+done+" / "+names.length,28+Math.round(60*done/names.length));
   }
   if(!files["index.html"])throw new Error("The runtime package is missing index.html.");
-  await navigator.storage?.persist?.();
+  if(navigator.storage&&navigator.storage.persist){try{await navigator.storage.persist();}catch(_){}}
   say("Runtime ready. Opening Android…",100);
   location.replace("/index.html");
  }catch(e){console.error(e);say(e.message||"Could not prepare the Android runtime.");button.disabled=false;button.textContent="Try again";}
