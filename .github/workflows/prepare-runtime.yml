@@ -1,0 +1,58 @@
+name: Prepare DroidX Android runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/prepare-runtime.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: droidx-runtime-assets
+  cancel-in-progress: true
+
+jobs:
+  extract-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out DroidX
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download and verify official Wasmdroid page package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/droidx-runtime
+          curl -fL --retry 3 \
+            "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/wasmdroid-page.zip" \
+            -o /tmp/wasmdroid-page.zip
+          echo "6daa8e78ab22555c44db313e0c12d55e1583e4ff0b9abcc0e6a0c3dc9d743460  /tmp/wasmdroid-page.zip" | sha256sum -c -
+          unzip -q /tmp/wasmdroid-page.zip -d /tmp/droidx-runtime
+          test -f /tmp/droidx-runtime/index.html
+          test -f /tmp/droidx-runtime/releases.json
+          echo "Extracted files: $(find /tmp/droidx-runtime -type f | wc -l)"
+          echo "Total size: $(du -sh /tmp/droidx-runtime | cut -f1)"
+          echo "Top-level files:"
+          find /tmp/droidx-runtime -maxdepth 2 -type f | sort | head -80
+          echo "Runtime URL references:"
+          grep -RohE 'https?://[^"'"'"' ]+|wss?://[^"'"'"' ]+' /tmp/droidx-runtime --include='*.js' --include='*.html' | sort -u | head -60 || true
+
+      - name: Publish extracted static runtime to runtime-assets branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan runtime-assets
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -a /tmp/droidx-runtime/. .
+          printf 'DroidX runtime package extracted from Wasmdroid v0.0.1.\n' > DROIDX_RUNTIME_BUILD.txt
+          git add -A
+          git commit -m "Prepare DroidX Android runtime assets"
+          git push --force origin runtime-assets
