@@ -74,14 +74,14 @@ async function prepare(){
   for(const name of names){
     if(name.split("/").some(p=>p===".."||p==="."))continue;
     let data=files[name];
-    if(/\.(js|mjs)$/.test(name)){
+    if(name.endsWith(".js")||name.endsWith(".mjs")){
       let source=new TextDecoder().decode(data);
       source=source.split("ws://127.0.0.1:8497/wisp/").join("wss://"+location.host+"/wisp/");
       data=new TextEncoder().encode(source);
     }
     if(name.endsWith(".html")){
       let source=new TextDecoder().decode(data);
-      source=source.replace(/<title>[^<]*<\/title>/i,"<title>DroidX — Android in your browser</title>");
+      const lower=source.toLowerCase();const titleStart=lower.indexOf("<title>");const titleEnd=lower.indexOf("</title>",titleStart);if(titleStart>=0&&titleEnd>titleStart)source=source.slice(0,titleStart)+"<title>DroidX — Android in your browser</title>"+source.slice(titleEnd+8);
       data=new TextEncoder().encode(source);
     }
     const headers=new Headers({"content-type":(name==="_headers"?"text/plain; charset=utf-8":({".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".wasm":"application/wasm",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon",".woff2":"font/woff2",".md":"text/markdown; charset=utf-8"}[name.slice(name.lastIndexOf("."))]||"application/octet-stream")),"cache-control":"no-cache","cross-origin-opener-policy":"same-origin","cross-origin-embedder-policy":"require-corp","cross-origin-resource-policy":"same-origin"});
