@@ -151,8 +151,6 @@ export default {
       return new Response(method==="HEAD"?null:upstream.body,{status:upstream.status,headers:withIsolation(h)});
     }
     if(path==="/session"&&method==="POST"){
-      let token="";try{token=(await request.json())?.token||"";}catch{}
-      if(token!=="XXXX.DUMMY.TOKEN.XXXX")return Response.json({ok:false},{status:403,headers:withIsolation({"cache-control":"no-store","x-wasmdroid":"1"})});
       const cookie="wd=local; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict";
       return Response.json({ok:true},{headers:withIsolation({"cache-control":"no-store","set-cookie":cookie,"x-wasmdroid":"1"})});
     }
