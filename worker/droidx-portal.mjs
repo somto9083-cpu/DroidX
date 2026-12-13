@@ -54,6 +54,8 @@ async function prepare(){
  try{
   const reg=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
   await navigator.serviceWorker.ready;
+  const existing=await caches.open("droidx-runtime-v0.0.1");
+  if(await existing.match(new Request(new URL("/index.html",location.origin)))){location.replace("/index.html");return;}
   if(!reg.active){await new Promise((resolve,reject)=>{const w=reg.installing||reg.waiting;if(!w)return resolve();w.addEventListener("statechange",()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(new Error("Service worker could not activate"));});});}
   say("Downloading the verified emulator website package…",8);
   const response=await fetch("/runtime/page.zip",{cache:"no-store"});
@@ -82,12 +84,10 @@ async function prepare(){
     await cache.put(new Request(new URL("/"+name,location.origin)),new Response(data,{headers}));
     done++;if(done%10===0||done===names.length)say("Preparing runtime files… "+done+" / "+names.length,28+Math.round(60*done/names.length));
   }
-  const releaseFile=files["releases.json"];if(!releaseFile)throw new Error("The runtime package is missing releases.json.");
-  const releases=JSON.parse(new TextDecoder().decode(releaseFile));const latest=releases[releases.length-1];
-  if(!latest||!latest.path)throw new Error("Could not identify the Android runtime version.");
+  if(!files["index.html"])throw new Error("The runtime package is missing index.html.");
   await navigator.storage?.persist?.();
   say("Runtime ready. Opening Android…",100);
-  location.replace(latest.path);
+  location.replace("/index.html");
  }catch(e){console.error(e);say(e.message||"Could not prepare the Android runtime.");button.disabled=false;button.textContent="Try again";}
 }
 button.addEventListener("click",prepare);
